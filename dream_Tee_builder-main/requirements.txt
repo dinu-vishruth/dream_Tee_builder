@@ -1,0 +1,25 @@
+# Node.js Version Requirements
+# This project requires Node.js 18.0.0 or higher
+# For deployment platforms, ensure Node.js 18+ is configured
+
+# Node.js Version: >=18.0.0
+# Recommended: Node.js 18.x LTS or Node.js 20.x LTS
+
+# To check your Node.js version:
+# node --version
+
+# For deployment platforms:
+# - Vercel: Automatically uses Node.js 18+ (configure in project settings if needed)
+# - Railway: Set NODE_VERSION=18 in environment variables
+# - Render: Set Node version to 18 or higher in build settings
+# - Heroku: Add "engines" field to package.json (see below)
+
+# Note: This is a Node.js/Next.js project, not a Python project.
+# For Python projects, requirements.txt would list Python packages.
+# For Node.js projects, dependencies are managed via package.json.
+
+# If deploying to Heroku, add this to package.json:
+# "engines": {
+#   "node": ">=18.0.0",
+#   "npm": ">=9.0.0"
+# }
