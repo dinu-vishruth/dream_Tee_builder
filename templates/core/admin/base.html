@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% comment %}
+Shared shell for the store-admin pages. Not the Django admin site — that stays
+at /django-admin/ for raw model access.
+{% endcomment %}
+
+{% block content %}
+  <div class="section-head">
+    <div>
+      <h1>{% block admin_title %}Store admin{% endblock %}</h1>
+      <p>{% block admin_subtitle %}Manage products and orders.{% endblock %}</p>
+    </div>
+    <a class="btn btn-sm secondary" href="{% url 'admin:index' %}">Django admin</a>
+  </div>
+
+  <nav class="chip-row" aria-label="Admin sections" style="margin-bottom:20px">
+    <a class="chip {% if section == 'dashboard' %}is-active{% endif %}"
+       href="{% url 'store_admin:dashboard' %}">Overview</a>
+    <a class="chip {% if section == 'products' %}is-active{% endif %}"
+       href="{% url 'store_admin:products' %}">Products</a>
+    <a class="chip {% if section == 'orders' %}is-active{% endif %}"
+       href="{% url 'store_admin:orders' %}">Orders</a>
+  </nav>
+
+  {% block admin_content %}{% endblock %}
+{% endblock %}

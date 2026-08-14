@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — Dream Tee{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h1>Checkout</h1>
+        <p>{{ item_count }} item{{ item_count|pluralize }} · ${{ subtotal|floatformat:2 }}</p>
+      </div>
+      <a class="btn btn-sm secondary" href="{% url 'shop:cart' %}">Back to cart</a>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="split">
+        <div class="stack-lg">
+          <div class="panel">
+            <p class="panel-title">Shipping details</p>
+            {% include "partials/form_errors.html" %}
+
+            {% include "partials/field.html" with field=form.shipping_name %}
+
+            <div class="field-pair">
+              {% include "partials/field.html" with field=form.shipping_email %}
+              {% include "partials/field.html" with field=form.shipping_phone %}
+            </div>
+
+            {% include "partials/field.html" with field=form.shipping_address %}
+
+            <div class="field-pair">
+              {% include "partials/field.html" with field=form.shipping_city %}
+              {% include "partials/field.html" with field=form.shipping_zip %}
+            </div>
+
+            <div class="field-pair">
+              {% include "partials/field.html" with field=form.shipping_state %}
+              {% include "partials/field.html" with field=form.shipping_country %}
+            </div>
+          </div>
+
+          <div class="panel">
+            <p class="panel-title">Payment</p>
+
+            <div class="field">
+              {% if form.payment_method.errors %}
+                <ul class="errorlist">
+                  {% for error in form.payment_method.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+
+              <div class="option-grid">
+                {% for choice in form.payment_method %}
+                  <label class="option" for="{{ choice.id_for_label }}" style="font-weight:400">
+                    <span class="field-inline">
+                      {{ choice.tag }}
+                      <strong>{{ choice.choice_label }}</strong>
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+              <p class="help">
+                Online payment is settled after the order is confirmed. Nothing is charged here.
+              </p>
+            </div>
+
+            {% include "partials/field.html" with field=form.notes %}
+          </div>
+        </div>
+
+        <aside class="panel">
+          <p class="panel-title">Order summary</p>
+
+          <div class="stack">
+            {% for item in items %}
+              <div class="summary-row">
+                <span>
+                  {{ item.name }}
+                  <span class="muted tiny">
+                    ×{{ item.quantity }}{% if item.size %} · {{ item.size }}{% endif %}
+                  </span>
+                </span>
+                <span class="mono nowrap">${{ item.line_total|floatformat:2 }}</span>
+              </div>
+            {% endfor %}
+
+            <hr class="divider">
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span class="mono">${{ subtotal|floatformat:2 }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Shipping</span>
+              <span class="muted">Free</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total</span>
+              <span class="mono">${{ subtotal|floatformat:2 }}</span>
+            </div>
+          </div>
+
+          <button class="btn btn-block btn-lg" type="submit" style="margin-top:16px">
+            Place order
+          </button>
+          <p class="help center">You will get an order reference you can track.</p>
+        </aside>
+      </div>
+    </form>
+  </section>
+{% endblock %}

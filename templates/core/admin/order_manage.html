@@ -1,0 +1,165 @@
+{% extends "core/admin/base.html" %}
+
+{% block title %}{{ order.reference }} — Store admin{% endblock %}
+{% block admin_title %}{{ order.reference }}{% endblock %}
+{% block admin_subtitle %}
+  Placed {{ order.created_at|date:"j M Y, H:i" }} by {{ order.shipping_name }}
+{% endblock %}
+
+{% block admin_content %}
+  <div class="split">
+    <div class="stack-lg">
+      <div class="panel">
+        <p class="panel-title">Update status</p>
+        {% include "partials/form_errors.html" %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <div class="field-pair">
+            {% include "partials/field.html" with field=form.status %}
+            {% include "partials/field.html" with field=form.tracking_number %}
+          </div>
+
+          <div class="field-pair">
+            {% include "partials/field.html" with field=form.message %}
+            {% include "partials/field.html" with field=form.location %}
+          </div>
+
+          <p class="help" style="margin-bottom:12px">
+            Every save adds a tracking entry the customer can see, even if the status
+            has not changed.
+          </p>
+
+          <button class="btn" type="submit">Save update</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Items</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Size</th>
+                <th scope="col">Colour</th>
+                <th scope="col" class="right">Unit</th>
+                <th scope="col" class="right">Qty</th>
+                <th scope="col" class="right">Line</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in order.items.all %}
+                <tr>
+                  <td>
+                    <strong>{{ item.name }}</strong>
+                    {% if item.is_custom %}
+                      <br><span class="pill brand">Custom design #{{ item.custom_design_id }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ item.size|default:"—" }}</td>
+                  <td>{{ item.color|default:"—"|title }}</td>
+                  <td class="right mono nowrap">${{ item.unit_price|floatformat:2 }}</td>
+                  <td class="right">{{ item.quantity }}</td>
+                  <td class="right mono nowrap">${{ item.line_total|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="summary-row total" style="margin-top:14px">
+          <span>Total</span>
+          <span class="mono">${{ order.total_amount|floatformat:2 }}</span>
+        </div>
+      </div>
+
+      {% for item in order.items.all %}
+        {% if item.custom_design %}
+          <div class="panel">
+            <p class="panel-title">Artwork — {{ item.name }}</p>
+            <div class="row" style="align-items:flex-start;gap:16px">
+              <div class="cart-thumb" style="width:160px;height:160px;flex:0 0 160px">
+                {% if item.custom_design.preview_image %}
+                  <img src="{{ item.custom_design.preview_image }}" alt="Design preview for {{ item.name }}">
+                {% else %}
+                  <span class="muted tiny">No preview</span>
+                {% endif %}
+              </div>
+              <dl class="spec-list" style="flex:1;min-width:200px">
+                <div><dt>Fabric</dt><dd>{{ item.custom_design.material.label }}</dd></div>
+                <div><dt>Fit</dt><dd>{{ item.custom_design.style.label }}</dd></div>
+                <div><dt>Colour</dt><dd>{{ item.custom_design.color.label }}</dd></div>
+                <div><dt>Side</dt><dd>{{ item.custom_design.view_side|title }}</dd></div>
+                <div><dt>Layers</dt><dd>{{ item.custom_design.element_count }}</dd></div>
+              </dl>
+            </div>
+            {% if item.custom_design.notes %}
+              <hr class="divider">
+              <p class="panel-title">Printer notes</p>
+              <p class="muted tiny" style="margin:0">{{ item.custom_design.notes }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <aside class="stack">
+      <div class="panel">
+        <p class="panel-title">Status</p>
+        <span class="pill {% if order.status == 'DELIVERED' %}ok{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}brand{% endif %}">
+          {{ order.get_status_display }}
+        </span>
+        <dl class="spec-list" style="margin-top:12px">
+          <div><dt>Payment</dt><dd>{{ order.get_payment_method_display }}</dd></div>
+          <div><dt>Account</dt><dd>{{ order.user.email }}</dd></div>
+          <div><dt>Updated</dt><dd>{{ order.updated_at|date:"j M Y, H:i" }}</dd></div>
+        </dl>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Ship to</p>
+        <p style="margin:0">
+          <strong>{{ order.shipping_name }}</strong><br>
+          {{ order.shipping_address }}<br>
+          {{ order.shipping_city }}{% if order.shipping_state %}, {{ order.shipping_state }}{% endif %}
+          {{ order.shipping_zip }}<br>
+          {{ order.shipping_country }}
+        </p>
+        <hr class="divider">
+        <dl class="spec-list">
+          <div><dt>Email</dt><dd>{{ order.shipping_email }}</dd></div>
+          {% if order.shipping_phone %}
+            <div><dt>Phone</dt><dd>{{ order.shipping_phone }}</dd></div>
+          {% endif %}
+        </dl>
+        {% if order.notes %}
+          <hr class="divider">
+          <p class="panel-title">Customer notes</p>
+          <p class="muted tiny" style="margin:0">{{ order.notes }}</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Tracking history</p>
+        {% if tracking %}
+          <ul class="timeline">
+            {% for entry in tracking %}
+              <li>
+                <p class="when">{{ entry.created_at|date:"j M Y, H:i" }}</p>
+                <p class="what" style="margin:0">
+                  <strong>{{ entry.get_status_display }}</strong>
+                  {% if entry.message %} — {{ entry.message }}{% endif %}
+                  {% if entry.location %}<span class="muted"> ({{ entry.location }})</span>{% endif %}
+                </p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted tiny" style="margin:0">No updates recorded yet.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — Dream Tee{% endblock %}
+{% block description %}{{ product.description|default:product.name|truncatewords:24 }}{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{% url 'shop:index' %}">Shop</a> / <span>{{ product.name }}</span>
+  </nav>
+
+  <div class="detail-grid">
+    <div class="detail-media">
+      {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.name }}">
+      {% else %}
+        <div class="placeholder" style="height:100%;display:grid;place-items:center;color:var(--faint)">
+          No image
+        </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <h1>{{ product.name }}</h1>
+      <p class="price" style="font-size:26px">${{ product.price|floatformat:2 }}</p>
+
+      {% if product.description %}
+        <p class="muted">{{ product.description }}</p>
+      {% endif %}
+
+      {% if product.tags %}
+        <div class="tag-row" style="margin-bottom:16px">
+          {% for tag in product.tags %}<span class="pill">{{ tag }}</span>{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'shop:add_ready_product' product.pk %}" class="panel stack">
+        {% csrf_token %}
+
+        <div class="field">
+          <label for="size">Size</label>
+          <select id="size" name="size">
+            {% for size in product.available_sizes %}
+              <option value="{{ size }}" {% if size == default_size %}selected{% endif %}>{{ size }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" type="number" name="quantity" value="1" min="1" max="50">
+          <p class="help">5% off from 5 pieces, 10% off from 10 on custom designs.</p>
+        </div>
+
+        <button class="btn btn-block btn-lg" type="submit">Add to cart</button>
+      </form>
+
+      <div class="panel" style="margin-top:16px">
+        <p class="panel-title">Specs</p>
+        <dl class="spec-list">
+          {% if product.material %}
+            <div><dt>Fabric</dt><dd>{{ product.material.label }}</dd></div>
+          {% endif %}
+          {% if product.style %}
+            <div><dt>Fit</dt><dd>{{ product.style.label }}</dd></div>
+          {% endif %}
+          {% if product.color %}
+            <div><dt>Colour</dt><dd>{{ product.color.label }}</dd></div>
+          {% endif %}
+          <div><dt>Print</dt><dd>Made to order</dd></div>
+        </dl>
+      </div>
+
+      <p class="muted tiny" style="margin-top:14px">
+        Want this with your own artwork?
+        <a href="{% url 'builder:index' %}?product={{ product.slug }}">Customise it in the studio</a>.
+      </p>
+    </div>
+  </div>
+
+  {% if related %}
+    <section class="section">
+      <div class="section-head">
+        <h2>You might also like</h2>
+      </div>
+      <div class="grid grid-3">
+        {% for item in related %}
+          <article class="product-card">
+            <a class="product-media" href="{{ item.get_absolute_url }}">
+              {% if item.image_url %}
+                <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
+              {% else %}
+                <div class="placeholder">No image</div>
+              {% endif %}
+            </a>
+            <div class="product-body">
+              <h3><a href="{{ item.get_absolute_url }}">{{ item.name }}</a></h3>
+              <div class="product-foot">
+                <span class="price">${{ item.price|floatformat:2 }}</span>
+                <a class="btn btn-sm secondary" href="{{ item.get_absolute_url }}">View</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

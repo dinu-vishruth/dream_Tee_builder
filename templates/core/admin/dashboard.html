@@ -1,0 +1,90 @@
+{% extends "core/admin/base.html" %}
+
+{% block title %}Store admin — Dream Tee{% endblock %}
+{% block admin_title %}Overview{% endblock %}
+{% block admin_subtitle %}How the store is doing right now.{% endblock %}
+
+{% block admin_content %}
+  <div class="grid grid-4">
+    <div class="panel stat-card">
+      <p class="stat-label">Revenue</p>
+      <p class="stat-value mono">${{ revenue|floatformat:2 }}</p>
+      <p class="muted tiny" style="margin:0">Excludes cancelled orders.</p>
+    </div>
+    <div class="panel stat-card">
+      <p class="stat-label">Orders</p>
+      <p class="stat-value">{{ order_count }}</p>
+      <p class="muted tiny" style="margin:0">{{ pending_count }} pending</p>
+    </div>
+    <div class="panel stat-card">
+      <p class="stat-label">Products</p>
+      <p class="stat-value">{{ product_count }}</p>
+      <p class="muted tiny" style="margin:0">{{ active_product_count }} visible in shop</p>
+    </div>
+    <div class="panel stat-card">
+      <p class="stat-label">Customers</p>
+      <p class="stat-value">{{ user_count }}</p>
+      <p class="muted tiny" style="margin:0">{{ design_count }} saved designs</p>
+    </div>
+  </div>
+
+  {% if not product_count %}
+    <div class="panel" style="margin-top:20px">
+      <p class="panel-title">Get started</p>
+      <p class="muted">
+        The database has no products yet. The shop is falling back to the
+        {{ catalog_count }} built-in designs. Publish them so they can be edited.
+      </p>
+      <form method="post" action="{% url 'store_admin:product_sync' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit">Import the {{ catalog_count }} standard products</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Recent orders</h2>
+      <a class="btn btn-sm secondary" href="{% url 'store_admin:orders' %}">All orders</a>
+    </div>
+
+    {% if recent_orders %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Placed</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+              <tr>
+                <td>
+                  <a href="{% url 'store_admin:order_manage' order.reference %}">{{ order.reference }}</a>
+                </td>
+                <td>{{ order.shipping_name }}</td>
+                <td class="nowrap">{{ order.created_at|date:"j M, H:i" }}</td>
+                <td>
+                  <span class="pill {% if order.status == 'DELIVERED' %}ok{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}brand{% endif %}">
+                    {{ order.get_status_display }}
+                  </span>
+                </td>
+                <td class="right mono nowrap">${{ order.total_amount|floatformat:2 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="panel empty-state">
+        <div class="empty-icon" aria-hidden="true">◍</div>
+        <h3>No orders yet</h3>
+        <p>They will appear here as soon as customers start checking out.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

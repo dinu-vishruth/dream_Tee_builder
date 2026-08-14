@@ -1,0 +1,126 @@
+{% extends "core/admin/base.html" %}
+
+{% block title %}Products — Store admin{% endblock %}
+{% block admin_title %}Products{% endblock %}
+{% block admin_subtitle %}What customers can buy off the shelf.{% endblock %}
+
+{% block admin_content %}
+  <div class="row row-between" style="margin-bottom:16px">
+    <p class="muted tiny" style="margin:0">
+      {{ products|length }} product{{ products|length|pluralize }} in the database.
+    </p>
+    <div class="row">
+      <form method="post" action="{% url 'store_admin:product_sync' %}">
+        {% csrf_token %}
+        <button class="btn btn-sm secondary" type="submit">
+          Sync {{ catalog_count }} standard products
+        </button>
+      </form>
+      <a class="btn btn-sm" href="{% url 'store_admin:product_create' %}">Add product</a>
+    </div>
+  </div>
+
+  {% if products %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Fabric / fit</th>
+            <th scope="col" class="right">Price</th>
+            <th scope="col">Status</th>
+            <th scope="col">Added</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td>
+                <div class="row" style="gap:10px">
+                  <span class="cart-thumb" style="width:44px;height:44px;flex:0 0 44px">
+                    {% if product.image_url %}
+                      <img src="{{ product.image_url }}" alt="">
+                    {% endif %}
+                  </span>
+                  <span>
+                    <strong>{{ product.name }}</strong>
+                    <br><span class="muted tiny">{{ product.slug }}</span>
+                  </span>
+                </div>
+              </td>
+              <td class="muted tiny">
+                {% if product.material %}{{ product.material.label }}{% else %}—{% endif %}
+                {% if product.style %}<br>{{ product.style.label }}{% endif %}
+              </td>
+              <td class="right mono nowrap">${{ product.price|floatformat:2 }}</td>
+              <td>
+                {% if product.is_active %}
+                  <span class="pill ok">Visible</span>
+                {% else %}
+                  <span class="pill">Hidden</span>
+                {% endif %}
+              </td>
+              <td class="muted tiny nowrap">{{ product.created_at|date:"j M Y" }}</td>
+              <td>
+                <div class="row" style="gap:6px;justify-content:flex-end">
+                  <a class="btn btn-sm secondary" href="{% url 'store_admin:product_edit' product.pk %}">Edit</a>
+                  <form method="post" action="{% url 'store_admin:product_delete' product.pk %}"
+                        onsubmit="return confirm('Delete {{ product.name|escapejs }}? This cannot be undone.');">
+                    {% csrf_token %}
+                    <button class="btn btn-sm danger" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif fallback_products %}
+    <div class="panel">
+      <p class="panel-title">Not published yet</p>
+      <p class="muted">
+        The shop is showing these {{ catalog_count }} built-in designs straight from the
+        catalog file. Import them to edit prices, images and visibility.
+      </p>
+      <form method="post" action="{% url 'store_admin:product_sync' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit">Import them now</button>
+      </form>
+
+      <hr class="divider">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Design</th>
+              <th scope="col">Fabric</th>
+              <th scope="col" class="right">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in fallback_products %}
+              <tr>
+                <td><strong>{{ entry.name }}</strong><br>
+                  <span class="muted tiny">{{ entry.description|truncatewords:12 }}</span>
+                </td>
+                <td class="muted tiny">{{ entry.material_id|title }} · {{ entry.style_id|title }}</td>
+                <td class="right mono nowrap">${{ entry.price|floatformat:2 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% else %}
+    <div class="panel empty-state">
+      <div class="empty-icon" aria-hidden="true">◇</div>
+      <h3>No products</h3>
+      <p>Add one by hand, or import the standard range.</p>
+      <a class="btn" href="{% url 'store_admin:product_create' %}">Add product</a>
+    </div>
+  {% endif %}
+{% endblock %}

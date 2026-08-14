@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up — Dream Tee{% endblock %}
+
+{% block content %}
+  <div class="panel auth-card">
+    <h1>Create your account</h1>
+    <p class="muted">One account for the studio, your cart and order tracking.</p>
+
+    {% include "partials/form_errors.html" %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if redirect_to %}<input type="hidden" name="redirect" value="{{ redirect_to }}">{% endif %}
+
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.password1 %}
+      {% include "partials/field.html" with field=form.password2 %}
+
+      <button class="btn btn-block btn-lg" type="submit">Create account</button>
+    </form>
+
+    <hr class="divider">
+    <p class="center muted tiny" style="margin:0">
+      Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>
+    </p>
+  </div>
+{% endblock %}

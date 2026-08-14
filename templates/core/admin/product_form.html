@@ -1,0 +1,71 @@
+{% extends "core/admin/base.html" %}
+
+{% block title %}{{ heading }} — Store admin{% endblock %}
+{% block admin_title %}{{ heading }}{% endblock %}
+{% block admin_subtitle %}Products show up in the shop as soon as they are visible.{% endblock %}
+
+{% block admin_content %}
+  <div class="split">
+    <div class="panel">
+      {% include "partials/form_errors.html" %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% include "partials/field.html" with field=form.name %}
+        {% include "partials/field.html" with field=form.description %}
+
+        <div class="field-pair">
+          {% include "partials/field.html" with field=form.price %}
+          {% include "partials/field.html" with field=form.material_id %}
+        </div>
+
+        <div class="field-pair">
+          {% include "partials/field.html" with field=form.style_id %}
+          {% include "partials/field.html" with field=form.base_color_id %}
+        </div>
+
+        {% include "partials/field.html" with field=form.image_url %}
+        {% include "partials/field.html" with field=form.is_active %}
+
+        <div class="row" style="margin-top:8px">
+          <button class="btn" type="submit">{{ submit_label }}</button>
+          <a class="btn secondary" href="{% url 'store_admin:products' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="stack">
+      {% if product %}
+        <div class="panel">
+          <p class="panel-title">Preview</p>
+          <div class="detail-media" style="aspect-ratio:1/1">
+            {% if product.image_url %}
+              <img src="{{ product.image_url }}" alt="{{ product.name }}">
+            {% else %}
+              <div class="placeholder" style="height:100%;display:grid;place-items:center;color:var(--faint)">
+                No image
+              </div>
+            {% endif %}
+          </div>
+          <dl class="spec-list" style="margin-top:12px">
+            <div><dt>Slug</dt><dd>{{ product.slug }}</dd></div>
+            <div><dt>Added</dt><dd>{{ product.created_at|date:"j M Y" }}</dd></div>
+            <div><dt>Updated</dt><dd>{{ product.updated_at|date:"j M Y" }}</dd></div>
+          </dl>
+          <a class="btn btn-block secondary btn-sm" href="{{ product.get_absolute_url }}">
+            View in shop
+          </a>
+        </div>
+      {% endif %}
+
+      <div class="panel">
+        <p class="panel-title">Notes</p>
+        <p class="muted tiny" style="margin:0">
+          Fabric, fit and base colour are optional. When set, they pre-fill the studio if a
+          customer chooses to customise this tee, and the fabric decides which sizes show.
+        </p>
+      </div>
+    </aside>
+  </div>
+{% endblock %}

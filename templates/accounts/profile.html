@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile — Dream Tee{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h1>Your profile</h1>
+        <p>These details pre-fill the checkout form.</p>
+      </div>
+      <a class="btn btn-sm secondary" href="{% url 'orders:dashboard' %}">Your orders</a>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        {% include "partials/form_errors.html" %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/field.html" with field=form.name %}
+          {% include "partials/field.html" with field=form.email %}
+          <button class="btn" type="submit">Save changes</button>
+        </form>
+      </div>
+
+      <aside class="panel">
+        <p class="panel-title">Account</p>
+        <dl class="spec-list">
+          <div><dt>Role</dt><dd>{{ request.user.get_role_display }}</dd></div>
+          <div><dt>Joined</dt><dd>{{ request.user.created_at|date:"j M Y" }}</dd></div>
+          <div><dt>Orders</dt><dd>{{ request.user.orders.count }}</dd></div>
+          <div><dt>Saved designs</dt><dd>{{ request.user.custom_designs.count }}</dd></div>
+        </dl>
+
+        {% if request.user.is_admin %}
+          <hr class="divider">
+          <a class="btn btn-block secondary" href="{% url 'store_admin:dashboard' %}">Store admin</a>
+        {% endif %}
+
+        <hr class="divider">
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="btn btn-block danger" type="submit">Log out</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}{{ order.reference }} — Dream Tee{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{% url 'orders:dashboard' %}">Dashboard</a> / <span>{{ order.reference }}</span>
+  </nav>
+
+  <section class="section" style="margin-top:0">
+    <div class="section-head">
+      <div>
+        <h1>{{ order.reference }}</h1>
+        <p>Placed {{ order.created_at|date:"j M Y, H:i" }}</p>
+      </div>
+      <span class="pill {% if order.status == 'DELIVERED' %}ok{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}brand{% endif %}">
+        {{ order.get_status_display }}
+      </span>
+    </div>
+
+    <div class="panel">
+      <div class="progress-track">
+        {% for step in status_steps %}
+          <div class="progress-step {% if step.done %}done{% endif %} {% if step.current %}current{% endif %}">
+            <div class="dot" aria-hidden="true">{% if step.done %}✓{% endif %}</div>
+            <div class="label">{{ step.label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if order.tracking_number %}
+        <p class="center muted tiny" style="margin:0">
+          Tracking number <strong>{{ order.tracking_number }}</strong>
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="split" style="margin-top:24px">
+      <div class="stack-lg">
+        <div class="panel">
+          <p class="panel-title">Items</p>
+          <div class="stack">
+            {% for item in order.items.all %}
+              <div class="cart-item">
+                <div class="cart-thumb">
+                  {% if item.preview_image %}
+                    <img src="{{ item.preview_image }}" alt="{{ item.name }}">
+                  {% else %}
+                    <span class="muted tiny">No image</span>
+                  {% endif %}
+                </div>
+                <div class="cart-meta">
+                  <h3>{{ item.name }}</h3>
+                  <p class="muted tiny" style="margin:0">
+                    {% if item.size %}Size {{ item.size }}{% endif %}
+                    {% if item.color %} · {{ item.color|title }}{% endif %}
+                    {% if item.is_custom %} · <span class="pill brand">Custom</span>{% endif %}
+                  </p>
+                  <p class="tiny muted" style="margin:4px 0 0">
+                    ${{ item.unit_price|floatformat:2 }} × {{ item.quantity }}
+                  </p>
+                </div>
+                <span class="price nowrap">${{ item.line_total|floatformat:2 }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <hr class="divider">
+          <div class="summary-row total">
+            <span>Total</span>
+            <span class="mono">${{ order.total_amount|floatformat:2 }}</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <p class="panel-title">Tracking history</p>
+          {% if tracking %}
+            <ul class="timeline">
+              {% for entry in tracking %}
+                <li>
+                  <p class="when">{{ entry.created_at|date:"j M Y, H:i" }}</p>
+                  <p class="what" style="margin:0">
+                    <strong>{{ entry.get_status_display }}</strong>
+                    {% if entry.message %} — {{ entry.message }}{% endif %}
+                    {% if entry.location %}<span class="muted"> ({{ entry.location }})</span>{% endif %}
+                  </p>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted tiny" style="margin:0">No updates yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <aside class="stack">
+        <div class="panel">
+          <p class="panel-title">Shipping to</p>
+          <p style="margin:0">
+            <strong>{{ order.shipping_name }}</strong><br>
+            {{ order.shipping_address }}<br>
+            {{ order.shipping_city }}{% if order.shipping_state %}, {{ order.shipping_state }}{% endif %}
+            {{ order.shipping_zip }}<br>
+            {{ order.shipping_country }}
+          </p>
+          <hr class="divider">
+          <dl class="spec-list">
+            <div><dt>Email</dt><dd>{{ order.shipping_email }}</dd></div>
+            {% if order.shipping_phone %}
+              <div><dt>Phone</dt><dd>{{ order.shipping_phone }}</dd></div>
+            {% endif %}
+            <div><dt>Payment</dt><dd>{{ order.get_payment_method_display }}</dd></div>
+          </dl>
+          {% if order.notes %}
+            <hr class="divider">
+            <p class="panel-title">Notes</p>
+            <p class="muted tiny" style="margin:0">{{ order.notes }}</p>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <p class="panel-title">Actions</p>
+          <div class="stack">
+            <form method="post" action="{% url 'orders:reorder' order.reference %}">
+              {% csrf_token %}
+              <button class="btn btn-block secondary" type="submit">Order this again</button>
+            </form>
+
+            {% if order.status == 'PENDING' %}
+              <form method="post" action="{% url 'orders:cancel' order.reference %}"
+                    onsubmit="return confirm('Cancel {{ order.reference }}? This cannot be undone.');">
+                {% csrf_token %}
+                <button class="btn btn-block danger" type="submit">Cancel order</button>
+              </form>
+            {% else %}
+              <p class="help" style="margin:0">
+                Orders can only be cancelled while still pending.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

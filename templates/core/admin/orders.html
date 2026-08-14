@@ -1,0 +1,80 @@
+{% extends "core/admin/base.html" %}
+
+{% block title %}Orders — Store admin{% endblock %}
+{% block admin_title %}Orders{% endblock %}
+{% block admin_subtitle %}Move orders along and record tracking updates.{% endblock %}
+
+{% block admin_content %}
+  <nav class="chip-row" aria-label="Filter by status" style="margin-bottom:16px">
+    <a class="chip {% if not active_status %}is-active{% endif %}"
+       href="{% url 'store_admin:orders' %}">All</a>
+    {% for value, label in statuses %}
+      <a class="chip {% if active_status == value %}is-active{% endif %}"
+         href="{% url 'store_admin:orders' %}?status={{ value }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Reference</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Items</th>
+            <th scope="col">Placed</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="right">Total</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>
+                <a href="{% url 'store_admin:order_manage' order.reference %}">
+                  <strong>{{ order.reference }}</strong>
+                </a>
+                {% if order.tracking_number %}
+                  <br><span class="muted tiny">{{ order.tracking_number }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {{ order.shipping_name }}
+                <br><span class="muted tiny">{{ order.shipping_email }}</span>
+              </td>
+              <td class="muted tiny">{{ order.item_summary }}</td>
+              <td class="muted tiny nowrap">{{ order.created_at|date:"j M, H:i" }}</td>
+              <td>
+                <span class="pill {% if order.status == 'DELIVERED' %}ok{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}brand{% endif %}">
+                  {{ order.get_status_display }}
+                </span>
+              </td>
+              <td class="right mono nowrap">${{ order.total_amount|floatformat:2 }}</td>
+              <td class="right">
+                <a class="btn btn-sm secondary"
+                   href="{% url 'store_admin:order_manage' order.reference %}">Manage</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted tiny" style="margin-top:10px">
+      Showing {{ orders|length }} order{{ orders|length|pluralize }}{% if not active_status %} (most recent first, capped at 200){% endif %}.
+    </p>
+
+  {% else %}
+    <div class="panel empty-state">
+      <div class="empty-icon" aria-hidden="true">◍</div>
+      <h3>No orders {% if active_status %}with that status{% endif %}</h3>
+      <p>
+        {% if active_status %}
+          <a href="{% url 'store_admin:orders' %}">Show every order</a> instead.
+        {% else %}
+          They will appear here as soon as customers start checking out.
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+{% endblock %}

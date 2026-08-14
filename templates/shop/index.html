@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Shop — Dream Tee{% endblock %}
+{% block description %}Ready-made tees, printed to order and shipped worldwide.{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h1>Shop</h1>
+        <p>Ready-made designs. Want something else? <a href="{% url 'builder:index' %}">Build your own</a>.</p>
+      </div>
+
+      <form class="search-bar" method="get" action="{% url 'shop:index' %}" role="search">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search tees"
+               aria-label="Search products">
+        <button class="btn btn-sm" type="submit">Search</button>
+        {% if query %}
+          <a class="btn btn-sm secondary" href="{% url 'shop:index' %}">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    {% if query %}
+      <p class="muted tiny">
+        {{ products|length }} result{{ products|length|pluralize }} for &ldquo;{{ query }}&rdquo;
+      </p>
+    {% endif %}
+
+    {% if products %}
+      <div class="grid grid-3">
+        {% for product in products %}
+          <article class="product-card">
+            <a class="product-media" href="{{ product.get_absolute_url }}">
+              {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
+              {% else %}
+                <div class="placeholder">No image</div>
+              {% endif %}
+            </a>
+            <div class="product-body">
+              <h3><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+              <p class="product-desc">{{ product.description }}</p>
+
+              {% if product.tags %}
+                <div class="tag-row">
+                  {% for tag in product.tags %}<span class="pill">{{ tag }}</span>{% endfor %}
+                </div>
+              {% endif %}
+
+              <div class="product-foot">
+                <span class="price">${{ product.price|floatformat:2 }}</span>
+                <form method="post" action="{% url 'shop:add_ready_product' product.pk %}" class="add-form">
+                  {% csrf_token %}
+                  <select name="size" aria-label="Size for {{ product.name }}">
+                    {% for size in product.available_sizes %}
+                      <option value="{{ size }}" {% if size == default_size %}selected{% endif %}>{{ size }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm" type="submit">Add</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+    {% elif fallback_products %}
+      <p class="muted tiny">
+        Showing the standard range. Nothing has been published to the database yet.
+      </p>
+      <div class="grid grid-3">
+        {% for entry in fallback_products %}
+          <article class="product-card">
+            <div class="product-media">
+              {% if entry.image_url %}
+                <img src="{{ entry.image_url }}" alt="{{ entry.name }}" loading="lazy">
+              {% else %}
+                <div class="placeholder">No image</div>
+              {% endif %}
+            </div>
+            <div class="product-body">
+              <h3>{{ entry.name }}</h3>
+              <p class="product-desc">{{ entry.description }}</p>
+
+              {% if entry.tags %}
+                <div class="tag-row">
+                  {% for tag in entry.tags %}<span class="pill">{{ tag }}</span>{% endfor %}
+                </div>
+              {% endif %}
+
+              <div class="product-foot">
+                <span class="price">${{ entry.price|floatformat:2 }}</span>
+                <form method="post" action="{% url 'shop:add_catalog_product' entry.id %}" class="add-form">
+                  {% csrf_token %}
+                  <select name="size" aria-label="Size for {{ entry.name }}">
+                    {% for size in sizes %}
+                      <option value="{{ size }}" {% if size == default_size %}selected{% endif %}>{{ size }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm" type="submit">Add</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <div class="panel empty-state">
+        <div class="empty-icon" aria-hidden="true">◇</div>
+        <h2>Nothing matched</h2>
+        <p>Try a different search, or start from a blank tee in the studio.</p>
+        <div class="cta" style="justify-content:center">
+          <a class="btn" href="{% url 'builder:index' %}">Open the studio</a>
+          {% if query %}
+            <a class="btn secondary" href="{% url 'shop:index' %}">Show everything</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Dream Tee{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h1>Hi {{ request.user.get_short_name }}</h1>
+        <p>
+          {{ orders|length }} order{{ orders|length|pluralize }}
+          {% if open_count %}· {{ open_count }} still in progress{% endif %}
+        </p>
+      </div>
+      <div class="row">
+        <a class="btn btn-sm secondary" href="{% url 'accounts:profile' %}">Profile</a>
+        <a class="btn btn-sm" href="{% url 'builder:index' %}">Design a tee</a>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div>
+        <h2>Orders</h2>
+        {% if orders %}
+          <div class="stack">
+            {% for order in orders %}
+              <article class="panel order-card {% if order.reference == highlight %}is-highlight{% endif %}">
+                <div class="order-head">
+                  <div>
+                    <a class="order-ref" href="{{ order.get_absolute_url }}">{{ order.reference }}</a>
+                    <p class="muted tiny" style="margin:2px 0 0">
+                      {{ order.created_at|date:"j M Y, H:i" }}
+                    </p>
+                  </div>
+                  <span class="pill {% if order.status == 'DELIVERED' %}ok{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}brand{% endif %}">
+                    {{ order.get_status_display }}
+                  </span>
+                </div>
+
+                <p class="muted tiny" style="margin:0">{{ order.item_summary }}</p>
+
+                <div class="order-head" style="margin:12px 0 0">
+                  <span class="price">${{ order.total_amount|floatformat:2 }}</span>
+                  <div class="row">
+                    {% if order.tracking_number %}
+                      <span class="pill">Tracking {{ order.tracking_number }}</span>
+                    {% endif %}
+                    <a class="btn btn-sm secondary" href="{{ order.get_absolute_url }}">Track</a>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="panel empty-state">
+            <div class="empty-icon" aria-hidden="true">◍</div>
+            <h3>No orders yet</h3>
+            <p>When you place one, it shows up here with live tracking.</p>
+            <a class="btn" href="{% url 'shop:index' %}">Browse the shop</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <div>
+        <h2>Saved designs</h2>
+        {% if designs %}
+          <div class="stack">
+            {% for design in designs %}
+              <article class="panel panel-tight">
+                <div class="cart-item" style="border:0;background:none;padding:0">
+                  <div class="cart-thumb">
+                    {% if design.preview_image %}
+                      <img src="{{ design.preview_image }}" alt="{{ design.name }}">
+                    {% else %}
+                      <span style="width:100%;height:100%;display:block;background:{{ design.color.hex }}"></span>
+                    {% endif %}
+                  </div>
+                  <div class="cart-meta">
+                    <h3>{{ design.name }}</h3>
+                    <p class="muted tiny" style="margin:0">{{ design.summary }}</p>
+                    <p class="tiny muted" style="margin:4px 0 0">
+                      ${{ design.unit_price|floatformat:2 }} each · {{ design.created_at|date:"j M Y" }}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="panel empty-state">
+            <div class="empty-icon" aria-hidden="true">✎</div>
+            <h3>Nothing saved yet</h3>
+            <p>Designs you add to the cart are kept here.</p>
+            <a class="btn secondary" href="{% url 'builder:index' %}">Open the studio</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dream Tee — design your own shirt{% endblock %}
+{% block description %}Build a custom tee in the browser, or shop ready-made drops. Printed to order.{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">Printed to order</p>
+        <h1>Wear what you imagine.</h1>
+        <p class="lead">
+          Drop in text and artwork, pick your fabric and fit, and watch the price update as
+          you go. Or grab something from the ready-made rail if you are in a hurry.
+        </p>
+        <div class="cta">
+          <a class="btn btn-lg" href="{% url 'builder:index' %}">Start designing</a>
+          <a class="btn btn-lg secondary" href="{% url 'shop:index' %}">Browse the shop</a>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <strong>${{ base_price|floatformat:0 }}</strong>
+            <span>Base price per tee</span>
+          </div>
+          <div class="stat">
+            <strong>{{ materials|length }}</strong>
+            <span>Fabrics</span>
+          </div>
+          <div class="stat">
+            <strong>{{ styles|length }}</strong>
+            <span>Fits</span>
+          </div>
+          <div class="stat">
+            <strong>10%</strong>
+            <span>Off at 10+ pieces</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <svg class="tee-figure" viewBox="0 0 224 288" xmlns="http://www.w3.org/2000/svg"
+             role="img" aria-label="Illustration of a t-shirt">
+          <path d="M80 40 L96 32 Q112 28 128 32 L144 40 L184 64 L168 104 L152 96 L152 200 Q150 220 132 232 L92 232 Q74 220 72 200 L72 96 L56 104 L40 64 Z"
+                fill="#0f172a" stroke="rgba(167,139,250,0.55)" stroke-width="2" />
+          <text x="112" y="140" text-anchor="middle" fill="#a78bfa"
+                font-family="system-ui, sans-serif" font-size="22" font-weight="700">DREAM</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Why Dream Tee</h2>
+        <p>Everything happens in the browser. No mockup emails, no waiting on proofs.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="panel feature">
+        <div class="feature-icon" aria-hidden="true">✎</div>
+        <h3>Live design studio</h3>
+        <p>Text and image layers you can drag, rotate and stack right on the shirt.</p>
+      </div>
+      <div class="panel feature">
+        <div class="feature-icon" aria-hidden="true">$</div>
+        <h3>Honest pricing</h3>
+        <p>The price updates as you change fabric, fit and quantity. No surprises at checkout.</p>
+      </div>
+      <div class="panel feature">
+        <div class="feature-icon" aria-hidden="true">◈</div>
+        <h3>Good fabric</h3>
+        <p>Combed cotton as standard, with organic, heavyweight and sport options.</p>
+      </div>
+      <div class="panel feature">
+        <div class="feature-icon" aria-hidden="true">➤</div>
+        <h3>Order tracking</h3>
+        <p>Follow every order from artwork prep through printing to delivery.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Fresh off the rail</h2>
+        <p>Ready-made designs you can order as they are.</p>
+      </div>
+      <a class="btn secondary btn-sm" href="{% url 'shop:index' %}">See all</a>
+    </div>
+
+    <div class="grid grid-3">
+      {% for product in featured %}
+        <article class="product-card">
+          <a class="product-media" href="{{ product.get_absolute_url }}">
+            {% if product.image_url %}
+              <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
+            {% else %}
+              <div class="placeholder">No image</div>
+            {% endif %}
+          </a>
+          <div class="product-body">
+            <h3><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+            <p class="product-desc">{{ product.description }}</p>
+            <div class="product-foot">
+              <span class="price">${{ product.price|floatformat:2 }}</span>
+              <form method="post" action="{% url 'shop:add_ready_product' product.pk %}" class="add-form">
+                {% csrf_token %}
+                <select name="size" aria-label="Size for {{ product.name }}">
+                  {% for size in product.available_sizes %}
+                    <option value="{{ size }}">{{ size }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-sm" type="submit">Add to cart</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        {% for entry in fallback_products %}
+          <article class="product-card">
+            <div class="product-media">
+              {% if entry.image_url %}
+                <img src="{{ entry.image_url }}" alt="{{ entry.name }}" loading="lazy">
+              {% else %}
+                <div class="placeholder">No image</div>
+              {% endif %}
+            </div>
+            <div class="product-body">
+              <h3>{{ entry.name }}</h3>
+              <p class="product-desc">{{ entry.description }}</p>
+              <div class="product-foot">
+                <span class="price">${{ entry.price|floatformat:2 }}</span>
+                <form method="post" action="{% url 'shop:add_catalog_product' entry.id %}" class="add-form">
+                  {% csrf_token %}
+                  <button class="btn btn-sm" type="submit">Add to cart</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="split">
+      <div class="panel">
+        <h2>How it works</h2>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" aria-hidden="true"></div>
+            <div>
+              <h3>Pick your blank</h3>
+              <p>Fabric, fit, colour and size. Each choice nudges the price, and you see it happen.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num" aria-hidden="true"></div>
+            <div>
+              <h3>Add your artwork</h3>
+              <p>Type some text or upload an image, then position it on the front or back.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num" aria-hidden="true"></div>
+            <div>
+              <h3>Check out and track</h3>
+              <p>Pay online or on delivery, then follow the order through to your door.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <p class="panel-title">Fabrics</p>
+        <dl class="spec-list">
+          {% for material in materials %}
+            <div>
+              <dt>{{ material.label }}</dt>
+              <dd>{{ material.description }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+        <hr class="divider">
+        <p class="panel-title">Fits</p>
+        <dl class="spec-list">
+          {% for style in styles %}
+            <div>
+              <dt>{{ style.label }}</dt>
+              <dd>{{ style.description }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+        <a class="btn btn-block" href="{% url 'builder:index' %}" style="margin-top:16px">Open the studio</a>
+      </aside>
+    </div>
+  </section>
+{% endblock %}

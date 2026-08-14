@@ -1,195 +1,135 @@
-# Dream Tee - Custom T-Shirt Builder
+# Dream Tee — Django
 
-A full-stack web application for building and ordering custom t-shirts. Users can design their own tees with a professional design studio or shop ready-made products.
+A t-shirt shop with a browser-based design studio: browse ready-made tees, design
+your own on a canvas, and check out with live pricing.
 
-## Features
+This is a full port of the original **Next.js 14 + TypeScript + Prisma** app to
+**Django 6.1**. Every page, model and API route from the original is here — see
+[Port notes](#port-notes) for the handful of places where behaviour deliberately
+differs.
 
-- 🎨 **Professional Design Studio**: Canva-like interface for designing custom tees
-- 🛍️ **E-commerce Shop**: Browse and purchase ready-made t-shirts
-- 👤 **User Authentication**: Sign up, login, and user management
-- 🛒 **Shopping Cart**: Persistent cart stored in database
-- 📦 **Order Management**: Track orders with full order history
-- 🔐 **Admin Dashboard**: Manage products, view orders
-- 💾 **Database Integration**: PostgreSQL with Prisma ORM
+## Requirements
 
-## Tech Stack
+- Python 3.12+ (developed on 3.14)
+- PostgreSQL (optional — SQLite is used automatically if `DATABASE_URL` is unset)
 
-- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes
-- **Database**: PostgreSQL with Prisma ORM
-- **State Management**: Zustand
-- **Design Canvas**: Konva.js / React-Konva
-- **Authentication**: bcryptjs for password hashing
-
-## Setup Instructions
-
-### 1. Install Dependencies
+## Getting started
 
 ```bash
-npm install
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+cp .env.example .env             # then edit it, see below
+python manage.py migrate
+python manage.py seed_products   # load the 7 catalog tees
+python manage.py runserver
 ```
 
-### 2. Set Up Database
+The site is then at http://127.0.0.1:8000/.
 
-1. **Install PostgreSQL** (if not already installed)
-   - Download from [postgresql.org](https://www.postgresql.org/download/)
-   - Or use a cloud service like [Supabase](https://supabase.com) or [Railway](https://railway.app)
-
-2. **Create a `.env` file** in the root directory:
-
-```env
-DATABASE_URL="postgresql://username:password@localhost:5432/dreamtee?schema=public"
-```
-
-Replace `username`, `password`, and `dreamtee` with your PostgreSQL credentials and database name.
-
-3. **Set up the database schema**:
+To get into the store admin panel at `/admin/`:
 
 ```bash
-# Generate Prisma Client
-npm run db:generate
-
-# Push schema to database (creates tables)
-npm run db:push
-
-# Or use migrations for production
-npm run db:migrate
+python manage.py createadmin --email you@example.com --password yourpassword --name "Your Name"
 ```
 
-### 3. Run the Development Server
+### Environment
+
+`.env` is read at startup; anything already in the environment wins.
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `SECRET_KEY` | insecure dev value | **Set this in production.** |
+| `DEBUG` | `False` | `True` for local development. |
+| `DATABASE_URL` | `sqlite:///db.sqlite3` | e.g. `postgresql://user:pass@localhost:5432/dreamtee`. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated. |
+| `CSRF_TRUSTED_ORIGINS` | empty | Comma-separated, needed behind HTTPS proxies. |
+| `SECURE_SSL_REDIRECT` | `True` | Production only. Set `False` if a proxy already redirects. |
+| `SECURE_HSTS_SECONDS` | `0` | Production only. `31536000` for a year. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | `False` | Only once every subdomain is HTTPS-only. |
+| `SECURE_HSTS_PRELOAD` | `False` | Needed to submit to the browser preload list. |
+
+With `DEBUG=False` the app switches on secure cookies, HSTS, content-type
+nosniff, `SECURE_PROXY_SSL_HEADER`, and WhiteNoise's compressed manifest static
+storage — so run `collectstatic` before serving.
+
+## Apps
+
+| App | What lives there |
+| --- | --- |
+| `accounts` | Custom `User` (email login, USER/ADMIN roles), signup/login/profile |
+| `core` | Home page, staff admin panel (`/admin/`), JSON API (`/api/`) |
+| `shop` | `Product`, `CustomDesign`, `CartItem`, the catalog data, cart logic |
+| `builder` | The design studio: config payload, live pricing, save-to-cart |
+| `orders` | Checkout, order dashboard, detail view with tracking timeline |
+
+`shop/catalog.py` is a direct port of the old `data/catalog.ts`: materials,
+fits, colours, sizes, the seven ready-made products, and `calculate_custom_price`
+(base $18, material and fit uplifts, a design-complexity multiplier, then a 5%
+discount at 5 units and 10% at 10).
+
+## Routes
+
+| URL | Page |
+| --- | --- |
+| `/` | Home |
+| `/shop/`, `/shop/<slug>/` | Listing and product detail |
+| `/shop/cart/` | Cart |
+| `/builder/` | Design studio |
+| `/orders/checkout/` | Checkout |
+| `/orders/`, `/orders/<reference>/` | Order dashboard and tracking |
+| `/signup/`, `/login/`, `/logout/`, `/profile/` | Accounts |
+| `/admin/` | Store admin panel (products, catalog sync, order management) |
+| `/django-admin/` | Django's own admin |
+| `/api/…` | JSON API mirroring the old Next.js routes |
+
+## Management commands
 
 ```bash
-npm run dev
+python manage.py seed_products            # create missing catalog products
+python manage.py seed_products --update   # also refresh existing rows
+python manage.py createadmin --email … --password … --name …
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Database Schema
-
-The application uses the following main models:
-
-- **User**: User accounts with authentication
-- **Product**: Ready-made t-shirt products
-- **CartItem**: Items in user shopping carts
-- **CustomDesign**: User-created custom tee designs
-- **Order**: Customer orders
-- **OrderItem**: Items within an order
-- **OrderTracking**: Order status tracking history
-
-## API Routes
-
-### Authentication
-- `POST /api/auth/signup` - Create new user account
-- `POST /api/auth/login` - User login
-
-### Cart
-- `GET /api/cart` - Get user's cart items
-- `POST /api/cart` - Add item to cart
-- `PUT /api/cart` - Update cart item quantity
-- `DELETE /api/cart?itemId=xxx` - Remove item from cart
-
-### Orders
-- `GET /api/orders` - Get user's orders
-- `POST /api/orders` - Create new order
-- `GET /api/orders/[orderId]/tracking` - Get order tracking info
-
-## Default Admin Account
-
-After setting up the database, you can create an admin user:
-
-1. Sign up normally through `/signup`
-2. Manually update the user's role in the database:
-
-```sql
-UPDATE "User" SET role = 'ADMIN' WHERE email = 'your-email@example.com';
-```
-
-Or use Prisma Studio:
+## Tests
 
 ```bash
-npm run db:studio
+python manage.py test
 ```
 
-## Development Commands
+Covers catalog pricing, cart merging across login, checkout, order tracking,
+builder save/price, the admin panel guards and every API endpoint.
+
+## Port notes
+
+Where this differs from the original, and why:
+
+- **Cart is in the database.** The old cart lived in a zustand store, so it was
+  lost on refresh and never reached the server. Here it's `CartItem` rows keyed
+  by user, or by session key for anonymous visitors — and the anonymous cart is
+  merged onto the account on login or signup.
+- **Prices are calculated server-side.** The old `/api/cart` and `/api/orders`
+  routes stored whatever `unitPrice` the browser sent. Custom tees are repriced
+  from their stored options, and order totals come from the cart rows.
+- **Sessions replace the hand-rolled token.** Django's signed session cookie
+  replaces the old `Session` table and `session-token` cookie, so that table is
+  gone. Cookie lifetime is still 30 days.
+- **Admin access is checked before the view runs.** The old `/admin` pages
+  fetched their data and then redirected client-side if you weren't an admin.
+- **Money is `Decimal` throughout**, not JavaScript floats.
+- **The design studio is server-rendered** with Konva (vendored in
+  `static/vendor/`) driving the canvas from `static/js/builder.js`. Saving falls
+  back to a normal form POST when JavaScript is unavailable.
+- **Anonymous visitors get a session cart** from the API instead of a `401`.
+
+## Deployment
+
+`Procfile` runs gunicorn. Before serving:
 
 ```bash
-# Development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Database commands
-npm run db:generate  # Generate Prisma Client
-npm run db:push      # Push schema changes to database
-npm run db:migrate   # Create migration
-npm run db:studio    # Open Prisma Studio (database GUI)
+python manage.py migrate
+python manage.py collectstatic --noinput
 ```
 
-## Project Structure
-
-```
-├── app/
-│   ├── api/              # API routes
-│   │   ├── auth/         # Authentication endpoints
-│   │   ├── cart/         # Cart management
-│   │   └── orders/       # Order management
-│   ├── admin/            # Admin dashboard
-│   ├── builder/           # Design studio
-│   ├── shop/              # Product catalog
-│   ├── login/             # Login page
-│   └── signup/            # Signup page
-├── components/            # React components
-├── lib/                   # Utility functions
-│   ├── prisma.ts         # Prisma client
-│   └── auth.ts           # Auth helpers
-├── prisma/
-│   └── schema.prisma     # Database schema
-├── state/                # Zustand stores
-└── data/                 # Static data
-```
-
-## Features in Detail
-
-### Design Studio
-- Upload custom images
-- Add and style text
-- Choose materials, styles, colors
-- Real-time preview with Konva.js
-- Layer management
-- Professional design tools
-
-### Shopping Experience
-- Browse products
-- Add to cart
-- Persistent cart (database-backed)
-- Checkout process
-- Order tracking
-
-### Admin Features
-- Product management (CRUD)
-- View orders
-- Order status updates
-
-## Production Deployment
-
-1. Set up a production PostgreSQL database
-2. Update `DATABASE_URL` in your hosting environment
-3. Run migrations: `npm run db:migrate`
-4. Build: `npm run build`
-5. Start: `npm start`
-
-## Security Notes
-
-- Passwords are hashed using bcryptjs
-- API routes validate user authentication
-- Admin routes are protected
-- Consider adding rate limiting and CSRF protection for production
-
-## License
-
-MIT
-
+Set `DEBUG=False`, a real `SECRET_KEY`, `ALLOWED_HOSTS`, and `DATABASE_URL`.

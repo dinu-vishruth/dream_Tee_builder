@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Your cart — Dream Tee{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h1>Your cart</h1>
+        <p>{{ item_count }} item{{ item_count|pluralize }}</p>
+      </div>
+      {% if items %}
+        <form method="post" action="{% url 'shop:clear_cart' %}">
+          {% csrf_token %}
+          <button class="btn btn-sm danger" type="submit">Clear cart</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if items %}
+      <div class="split">
+        <div class="stack">
+          {% for item in items %}
+            <div class="cart-item">
+              <div class="cart-thumb">
+                {% if item.preview_image %}
+                  <img src="{{ item.preview_image }}" alt="{{ item.name }}">
+                {% else %}
+                  <span style="width:100%;height:100%;display:block;background:{{ item.thumbnail_color }}"></span>
+                {% endif %}
+              </div>
+
+              <div class="cart-meta">
+                <h3>{{ item.name }}</h3>
+                <p class="muted tiny" style="margin:0">
+                  {% if item.size %}Size {{ item.size }}{% endif %}
+                  {% if item.color %} · {{ item.color|title }}{% endif %}
+                  {% if item.is_custom %} · <span class="pill brand">Custom</span>{% endif %}
+                </p>
+                <p class="tiny muted" style="margin:4px 0 0">
+                  ${{ item.unit_price|floatformat:2 }} each
+                </p>
+              </div>
+
+              <div class="cart-actions">
+                <form class="qty-form" method="post" action="{% url 'shop:update_cart_item' item.pk %}">
+                  {% csrf_token %}
+                  <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="50"
+                         aria-label="Quantity for {{ item.name }}">
+                  <button class="btn btn-sm secondary" type="submit">Update</button>
+                </form>
+
+                <span class="price nowrap">${{ item.line_total|floatformat:2 }}</span>
+
+                <form method="post" action="{% url 'shop:remove_cart_item' item.pk %}">
+                  {% csrf_token %}
+                  <button class="icon-button danger" type="submit"
+                          aria-label="Remove {{ item.name }}" title="Remove">✕</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <aside class="panel">
+          <p class="panel-title">Summary</p>
+          <div class="stack">
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span class="mono">${{ subtotal|floatformat:2 }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Shipping</span>
+              <span class="muted">Calculated at checkout</span>
+            </div>
+            <hr class="divider">
+            <div class="summary-row total">
+              <span>Total</span>
+              <span class="mono">${{ subtotal|floatformat:2 }}</span>
+            </div>
+          </div>
+
+          {% if request.user.is_authenticated %}
+            <a class="btn btn-block btn-lg" href="{% url 'orders:checkout' %}" style="margin-top:16px">
+              Checkout
+            </a>
+          {% else %}
+            <a class="btn btn-block btn-lg"
+               href="{% url 'accounts:login' %}?redirect={% url 'orders:checkout' %}"
+               style="margin-top:16px">
+              Log in to check out
+            </a>
+            <p class="help center">Your cart is saved and follows you in.</p>
+          {% endif %}
+
+          <a class="btn btn-block secondary" href="{% url 'shop:index' %}" style="margin-top:8px">
+            Keep shopping
+          </a>
+        </aside>
+      </div>
+
+    {% else %}
+      <div class="panel empty-state">
+        <div class="empty-icon" aria-hidden="true">◌</div>
+        <h2>Your cart is empty</h2>
+        <p>Pick something ready-made, or design a tee from scratch.</p>
+        <div class="cta" style="justify-content:center">
+          <a class="btn" href="{% url 'shop:index' %}">Browse the shop</a>
+          <a class="btn secondary" href="{% url 'builder:index' %}">Open the studio</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
