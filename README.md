@@ -1,4 +1,4 @@
-# Dream Tee — Django
+# Dream Tee
 
 A t-shirt shop with a browser-based design studio: browse ready-made tees, design
 your own on a canvas, and check out with live pricing.
